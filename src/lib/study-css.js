@@ -198,7 +198,7 @@ export default function studyCSS(specs, { crawlResults = null } = {}) {
       recordAnomaly(spec, {
         name: 'cssWarning',
         message: (warning.type ? warning.type + ' ' : '') +
-          (warning.href ? '[`' + warning.name + '\`](' + warning.href + ')' : '`' + warning.name + '`') +
+          (warning.href ? '[`' + warning.name + '`](' + warning.href + ')' : '`' + warning.name + '`') +
           (warning.for ? ' for `' + warning.for + '`' : '') +
           ' - ' + warning.msg
       });
