@@ -6,7 +6,8 @@
  * - constructs re-defined in specs that do not belong to the same series
  * - constructs that exist both as scoped (for another property) and unscoped,
  * when the underlying syntax is different.
- * - syntaxes with white space in or before a `{A}` or `{A,B}` multiplier.
+ * - syntaxes with white space in or before a `{A}`, `{A,B}`, `#{A}` or
+ * `#{A,B}` multiplier.
  *
  * @module checker
  */
@@ -21,8 +22,8 @@ const categories = [
   'values'
 ];
 
-// `{A}` / `{A,B}` multipliers, with any preceding white space.
-const reMultiplier = /\s?\{\s*\d+\s*(?:,\s*\d*)?\s*\}/g;
+// `{A}` / `{A,B}` / `#{A}` / `#{A,B}` multipliers, with any preceding white space.
+const reMultiplier = /\s?#?\{\s*\d+\s*(?:,\s*\d*)?\s*\}/g;
 const hasMultiplierWhitespace = syntax =>
   syntax.match(reMultiplier)?.some(m => /\s/.test(m)) ?? false;
 

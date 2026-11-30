@@ -242,7 +242,7 @@ const anomalyGroups = [
       {
         name: 'cssMultiplierWhitespace',
         title: 'White space in multiplier',
-        description: 'The following constructs were found with a syntax that contains white space within or before a `{A}` or `{A,B}` multiplier'
+        description: 'The following constructs were found with a syntax that contains white space within or before a `{A}`, `{A,B}`, `#{A}` or `#{A,B}` multiplier'
       }
     ],
     study: studyCSS
