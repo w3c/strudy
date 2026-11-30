@@ -14,7 +14,7 @@
  * High-level categories of CSS features that the CSS extracts contain
  */
 const categories = [
-  'atRules',
+  'atrules',
   'properties',
   'selectors',
   'values'

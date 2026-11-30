@@ -196,6 +196,29 @@ describe('The CSS analyser', () => {
     });
   });
 
+  it('analyzes at-rules', async () => {
+    const crawlResults = [
+      {
+        url: specUrl,
+        css: {
+          atrules: [
+            {
+              name: '@foo',
+              value: '<string>'
+            }
+          ]
+        }
+      }
+    ];
+    const report = await studyCSS(crawlResults);
+    assertNbAnomalies(report, 1);
+    assertAnomaly(report, 0, {
+      name: 'cssMissingHref',
+      message: '`@foo`',
+      spec: { url: specUrl }
+    });
+  });
+
   it('reports placeholder values in syntaxes', async () => {
     const crawlResults = [
       {
