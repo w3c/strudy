@@ -27,13 +27,20 @@ const hasMultiplierWhitespace = syntax =>
   syntax.match(reMultiplier)?.some(m => /\s/.test(m)) ?? false;
 
 /**
- * Yields the name and syntax strings of a feature.
+ * Yields the name and syntax strings of a feature, its descriptors and its
+ * nested values.
  */
 function* syntaxes(feature, name) {
   for (const prop of ['value', 'newValues']) {
     if (typeof feature[prop] === 'string') {
       yield { name, syntax: feature[prop] };
     }
+  }
+  for (const descriptor of feature.descriptors ?? []) {
+    yield* syntaxes(descriptor, '`' + descriptor.name + '` for ' + name);
+  }
+  for (const value of feature.values ?? []) {
+    yield* syntaxes(value, '`' + value.name + '` for ' + name);
   }
 }
 

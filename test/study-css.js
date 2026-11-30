@@ -277,6 +277,26 @@ describe('The CSS analyser', () => {
       });
     }
 
+    it('reports at-rule descriptors', async () => {
+      const crawlResults = [{
+        url: specUrl,
+        css: {
+          atrules: [{
+            name: '@page',
+            href: specUrl + '#page',
+            descriptors: [{ name: 'size', href: specUrl + '#size', value: '<length>{1, 2}' }]
+          }]
+        }
+      }];
+      const report = await studyCSS(crawlResults);
+      assertNbAnomalies(report, 1);
+      assertAnomaly(report, 0, {
+        name: 'cssMultiplierWhitespace',
+        message: '`size` for `@page`',
+        spec: { url: specUrl }
+      });
+    });
+
     it('reports top-level values', async () => {
       const crawlResults = [{
         url: specUrl,
@@ -289,6 +309,51 @@ describe('The CSS analyser', () => {
       assertAnomaly(report, 0, {
         name: 'cssMultiplierWhitespace',
         message: '`<foo>`',
+        spec: { url: specUrl }
+      });
+    });
+
+    it('reports nested values', async () => {
+      const crawlResults = [{
+        url: specUrl,
+        css: {
+          properties: [{
+            name: 'prop',
+            href: specUrl + '#prop',
+            value: 'auto | <foo>',
+            values: [{ name: '<foo>', type: 'type', href: specUrl + '#foo', value: '<length>{1, 2}' }]
+          }]
+        }
+      }];
+      const report = await studyCSS(crawlResults);
+      assertNbAnomalies(report, 1);
+      assertAnomaly(report, 0, {
+        name: 'cssMultiplierWhitespace',
+        message: '`<foo>` for `prop`',
+        spec: { url: specUrl }
+      });
+    });
+
+    it('names at-rule descriptor values with their at-rule', async () => {
+      const crawlResults = [{
+        url: specUrl,
+        css: {
+          atrules: [{
+            name: '@page',
+            href: specUrl + '#page',
+            descriptors: [{
+              name: 'size',
+              value: '<page-size>',
+              values: [{ name: '<page-size>', type: 'type', href: specUrl + '#page-size', value: '<length>{1, 2}' }]
+            }]
+          }]
+        }
+      }];
+      const report = await studyCSS(crawlResults);
+      assertNbAnomalies(report, 1);
+      assertAnomaly(report, 0, {
+        name: 'cssMultiplierWhitespace',
+        message: '`<page-size>` for `size` for `@page`',
         spec: { url: specUrl }
       });
     });
