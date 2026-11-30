@@ -6,6 +6,7 @@
  * - constructs re-defined in specs that do not belong to the same series
  * - constructs that exist both as scoped (for another property) and unscoped,
  * when the underlying syntax is different.
+ * - syntaxes with white space in or before a `{A}` or `{A,B}` multiplier.
  *
  * @module checker
  */
@@ -19,6 +20,22 @@ const categories = [
   'selectors',
   'values'
 ];
+
+// `{A}` / `{A,B}` multipliers, with any preceding white space.
+const reMultiplier = /\s?\{\s*\d+\s*(?:,\s*\d*)?\s*\}/g;
+const hasMultiplierWhitespace = syntax =>
+  syntax.match(reMultiplier)?.some(m => /\s/.test(m)) ?? false;
+
+/**
+ * Yields the name and syntax strings of a feature.
+ */
+function* syntaxes(feature, name) {
+  for (const prop of ['value', 'newValues']) {
+    if (typeof feature[prop] === 'string') {
+      yield { name, syntax: feature[prop] };
+    }
+  }
+}
 
 const specName = spec => spec.shortname ?? spec.url;
 
@@ -152,6 +169,25 @@ export default function studyCSS(specs, { crawlResults = null } = {}) {
             message: `${name} is also defined without scoping in ${specName(actualUnscoped?.spec ?? unscoped[0].spec)}, same syntax`,
             spec: actualUnscoped?.spec ?? unscoped[0].spec
           });
+        }
+      }
+    }
+  }
+
+  // Look for white space in multipliers
+  for (const spec of specs) {
+    for (const category of categories) {
+      for (const feature of spec.css?.[category] ?? []) {
+        const reported = new Set();
+        for (const { name, syntax } of syntaxes(feature, '`' + feature.name + '`')) {
+          if (!reported.has(name) && hasMultiplierWhitespace(syntax)) {
+            reported.add(name);
+            res.push({
+              name: 'cssMultiplierWhitespace',
+              message: name,
+              spec
+            });
+          }
         }
       }
     }

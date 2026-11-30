@@ -242,4 +242,87 @@ describe('The CSS analyser', () => {
       spec: { url: specUrl }
     });
   });
+
+  describe('when looking for white space in multipliers', () => {
+    const cases = [
+      { title: 'space after comma', value: '<length>{1, 4}', flagged: true },
+      { title: 'spaces within braces', value: '<length>{ 2 }', flagged: true },
+      { title: 'space before braces', value: '<length> {1,4}', flagged: true },
+      { title: 'space within hash multiplier', value: '<length>#{1, 4}', flagged: true },
+      { title: 'tight multiplier', value: '<length>{1,4}', flagged: false },
+      { title: 'open-ended multiplier', value: '<length>{2,}', flagged: false },
+      { title: 'single count', value: '<length>{2}', flagged: false },
+      { title: 'literal braces', value: '{ <declaration-list> }', flagged: false },
+      { title: 'literal braces starting with a digit', value: 'a { 1fr }', flagged: false },
+      { title: 'range then multiplier', value: '<length [0,∞]>{1,2}', flagged: false }
+    ];
+
+    for (const { title, value, flagged } of cases) {
+      it(`${flagged ? 'reports' : 'ignores'}: ${title}`, async () => {
+        const crawlResults = [{
+          url: specUrl,
+          css: {
+            properties: [{ name: 'prop', href: specUrl + '#prop', value }]
+          }
+        }];
+        const report = await studyCSS(crawlResults);
+        assertNbAnomalies(report, flagged ? 1 : 0);
+        if (flagged) {
+          assertAnomaly(report, 0, {
+            name: 'cssMultiplierWhitespace',
+            message: '`prop`',
+            spec: { url: specUrl }
+          });
+        }
+      });
+    }
+
+    it('reports top-level values', async () => {
+      const crawlResults = [{
+        url: specUrl,
+        css: {
+          values: [{ name: '<foo>', type: 'type', href: specUrl + '#foo', value: '<length>{1, 2}' }]
+        }
+      }];
+      const report = await studyCSS(crawlResults);
+      assertNbAnomalies(report, 1);
+      assertAnomaly(report, 0, {
+        name: 'cssMultiplierWhitespace',
+        message: '`<foo>`',
+        spec: { url: specUrl }
+      });
+    });
+
+    it('reports a feature once when several syntaxes are affected', async () => {
+      const crawlResults = [{
+        url: specUrl,
+        css: {
+          properties: [
+            { name: 'prop', href: specUrl + '#prop', value: '<length>{1, 2}', newValues: '<length>{1, 4}' }
+          ]
+        }
+      }];
+      const report = await studyCSS(crawlResults);
+      assertNbAnomalies(report, 1);
+    });
+
+    it('reports extensions', async () => {
+      const crawlResults = [{
+        url: specUrl,
+        css: {
+          properties: [
+            { name: 'prop', href: specUrl + '#prop', value: 'auto' },
+            { name: 'prop', newValues: '<length>{1, 4}' }
+          ]
+        }
+      }];
+      const report = await studyCSS(crawlResults);
+      assertNbAnomalies(report, 1);
+      assertAnomaly(report, 0, {
+        name: 'cssMultiplierWhitespace',
+        message: '`prop`',
+        spec: { url: specUrl }
+      });
+    });
+  });
 });

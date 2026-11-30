@@ -238,6 +238,11 @@ const anomalyGroups = [
         name: 'cssPlaceholderValue',
         title: 'Placeholder value found in CSS syntax',
         description: 'The following constructs were found with a syntax that includes a placeholder value'
+      },
+      {
+        name: 'cssMultiplierWhitespace',
+        title: 'White space in multiplier',
+        description: 'The following constructs were found with a syntax that contains white space within or before a `{A}` or `{A,B}` multiplier'
       }
     ],
     study: studyCSS
