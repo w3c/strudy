@@ -30,6 +30,42 @@ describe('The main study function', {timeout: 10000}, function () {
     assertNbAnomalies(report.results, 0);
   });
 
+  it('reports IDs with a leading hash by default', async function () {
+    const encoded = specUrl + '#%23example';
+    const unencoded = specUrl + 'chapter.html##other-example';
+    const crawlResult = [populateSpec(specUrl, {
+      ids: [specUrl + '#normal', encoded, unencoded]
+    })];
+    const report = await study(crawlResult, { htmlFragments: {} });
+    assertNbAnomalies(report.results, 1);
+    assertAnomaly(report.results, 0, {
+      title: 'IDs with a leading hash in Hello world API',
+      content:
+`While crawling [Hello world API](${specUrl}), the following IDs or named anchors were found with a leading hash:
+* [ ] ${encoded}
+* [ ] ${unencoded}`
+    });
+  });
+
+  it('can check IDs without treating later or double-encoded hashes as leading', async function () {
+    const crawlResult = [
+      populateSpec(specUrl, {
+        ids: [
+          specUrl,
+          specUrl + '#',
+          specUrl + '#normal',
+          specUrl + '#section#detail',
+          specUrl + '#section%23detail',
+          specUrl + '#%2523literal',
+          specUrl + 'chapter%23name#normal'
+        ]
+      }),
+      populateSpec(specUrl2, {})
+    ];
+    const report = await study(crawlResult, { what: ['ids'] });
+    assertNbAnomalies(report.results, 0);
+  });
+
   it('reports anomalies per type and spec by default', async function() {
     const crawlResult = [
       populateSpec(specUrl, { error: 'Boo' }),
