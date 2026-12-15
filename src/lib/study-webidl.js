@@ -747,4 +747,9 @@ function studyWebIdl (specs, { crawledResults = [], curatedResults = [] } = {}) 
   return report;
 }
 
+// A copy for maintenance tools, without making the runtime set mutable.
+export function listKnownExtendedAttributes() {
+  return [...knownExtAttrs];
+}
+
 export default studyWebIdl;
