@@ -1,6 +1,6 @@
 ---
 Title: '[shacl12-inference-rules] Broken links in SHACL 1.2 Inference Rules'
-Tracked: N/A
+Tracked: https://github.com/w3c/data-shapes/pull/1523
 Repo: 'https://github.com/w3c/data-shapes'
 ---
 
