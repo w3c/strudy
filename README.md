@@ -66,17 +66,3 @@ Additional ideas, bugs and/or code contributions are most welcome. Create [issue
 ## Licensing
 
 The code is available under an [MIT license](LICENSE).
-
-### Check the curated Web IDL extended attributes
-
-From the repository root, compare Strudy's curated list against the `dfns`
-directory of a complete local Webref editors' draft snapshot:
-
-```sh
-node tools/check-webidl-extended-attributes.js /path/to/webref/ed/dfns
-```
-
-The command prints sorted JSON lists of attributes found only in Webref and
-only in Strudy. Review both lists before changing the curated list: a missing
-Webref definition is not by itself a reason to remove an attribute. The command
-does not crawl specifications or change the curated list used at runtime.

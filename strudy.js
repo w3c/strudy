@@ -23,6 +23,7 @@ import path from 'node:path';
 import satisfies from 'semver/functions/satisfies.js';
 import packageContents from './package.json' with { type: 'json' };
 import study from './src/lib/study.js';
+import { compareExtendedAttributes } from './src/lib/study-webidl.js';
 import loadJSON from './src/lib/load-json.js';
 import { expandCrawlResult } from 'reffy';
 import matter from 'gray-matter';
@@ -44,6 +45,50 @@ async function exists(file) {
   catch {
     return false;
   }
+}
+
+async function loadCrawl(report, { tr, autoTr, filter, properties } = {}) {
+  let edReportFile = report;
+  let trReportFile = tr;
+  if (!report.endsWith('.json')) {
+    if (await exists(path.join(report, 'ed'))) {
+      edReportFile = path.join(report, 'ed');
+      if (autoTr && !trReportFile && await exists(path.join(report, 'tr'))) {
+        trReportFile = path.join(report, 'tr');
+      }
+    }
+    edReportFile = path.join(edReportFile, 'index.json');
+  }
+  if (!await exists(edReportFile)) {
+    console.error(`Could not find/access crawl/study report: ${report}`);
+    process.exit(2);
+  }
+  if (trReportFile) {
+    if (!trReportFile.endsWith('.json')) {
+      trReportFile = path.join(trReportFile, 'index.json');
+    }
+    if (!await exists(trReportFile)) {
+      console.error(`Could not find/access TR crawl report: ${tr}`);
+      process.exit(2);
+    }
+  }
+
+  let edReport = await loadJSON(edReportFile);
+  if (!Array.isArray(edReport?.results)) {
+    program.error(`Invalid crawl report: ${edReportFile} must contain a results array`, { exitCode: 2 });
+  }
+  if (filter) {
+    edReport.results = edReport.results.filter(filter);
+  }
+  edReport = await expandCrawlResult(edReport, path.dirname(edReportFile), properties);
+
+  let trReport;
+  if (trReportFile) {
+    trReport = await loadJSON(trReportFile);
+    trReport = await expandCrawlResult(trReport, path.dirname(trReportFile));
+  }
+
+  return { edReport, trReport };
 }
 
 function myParseInt(value) {
@@ -276,40 +321,7 @@ Format must be one of "json" or "markdown".`)
       process.exit(2);
     }
 
-    // Load (and expand) the crawl results
-    let edReportFile = report;
-    let trReportFile = options.tr;
-    if (!report.endsWith('.json')) {
-      if (await exists(path.join(report, 'ed'))) {
-        edReportFile = path.join(report, 'ed');
-        if (!trReportFile && await exists(path.join(report, 'tr'))) {
-          trReportFile = path.join(report, 'tr');
-        }
-      }
-      edReportFile = path.join(edReportFile, 'index.json');
-    }
-    if (!await exists(edReportFile)) {
-      console.error(`Could not find/access crawl/study report: ${report}`);
-      process.exit(2);
-    }
-    if (trReportFile) {
-      if (!trReportFile.endsWith('.json')) {
-        trReportFile = path.join(trReportFile, 'index.json');
-      }
-      if (!await exists(trReportFile)) {
-        console.error(`Could not find/access TR crawl report: ${options.tr}`);
-        process.exit(2);
-      }
-    }
-
-    let edReport = await loadJSON(edReportFile);
-    edReport = await expandCrawlResult(edReport, path.dirname(edReportFile));
-
-    let trReport;
-    if (trReportFile) {
-      trReport = await loadJSON(trReportFile);
-      trReport = await expandCrawlResult(trReport, path.dirname(trReportFile));
-    }
+    const { edReport, trReport } = await loadCrawl(report, { tr: options.tr, autoTr: true });
 
     // Create a structured anomaly report out of the crawl report
     const anomaliesReport = await study(edReport.results, {
@@ -415,6 +427,39 @@ ${entry.content}
           break;
         }
       }
+    }
+  });
+
+program
+  .command('check-webidl-extattrs')
+  .description('Compare Strudy\'s curated Web IDL extended attributes with Webref')
+  .argument('<crawl>', 'Path to a local Webref checkout, crawl folder or index.json')
+  .showHelpAfterError('(run with --help for usage information)')
+  .addHelpText('after', `
+Example:
+  $ strudy check-webidl-extattrs path/to/webref
+
+Description:
+  Use a complete local Webref snapshot. For a checkout, Strudy reads
+  ed/index.json. It skips pending specifications and compares the remaining
+  extended-attribute definitions with Strudy's curated list.
+
+  The command prints two sorted JSON lists, onlyInWebref and onlyInStrudy.
+  Review both lists before making changes. A missing Webref definition alone
+  does not justify removing an attribute. The command does not crawl
+  specifications or change the curated list used at runtime.
+`)
+  .action(async report => {
+    try {
+      const { edReport } = await loadCrawl(report, {
+        filter: spec => spec.standing !== 'pending' && 'dfns' in spec,
+        properties: ['dfns']
+      });
+      const comparison = compareExtendedAttributes(edReport.results);
+      console.log(JSON.stringify(comparison, null, 2));
+    }
+    catch (err) {
+      program.error(err.message);
     }
   });
 

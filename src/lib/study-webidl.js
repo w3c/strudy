@@ -111,7 +111,6 @@ const knownExtAttrs = new Set([
   'ReflectDefault', // https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#xattr-reflectdefault
   'SameAgentCluster', // https://html.spec.whatwg.org/multipage/structured-data.html#sameagentcluster
   'Serializable', // https://html.spec.whatwg.org/multipage/structured-data.html#serializable
-  'StringContext', // https://w3c.github.io/webappsec-trusted-types/dist/spec/#webidl-string-context-xattr
   'Transferable', // https://html.spec.whatwg.org/multipage/structured-data.html#transferable
   'WebGLHandlesContextLoss' // https://registry.khronos.org/webgl/specs/latest/1.0/##5.14
 ]);
@@ -747,9 +746,33 @@ function studyWebIdl (specs, { crawledResults = [], curatedResults = [] } = {}) 
   return report;
 }
 
-// A copy for maintenance tools, without making the runtime set mutable.
-export function listKnownExtendedAttributes() {
-  return [...knownExtAttrs];
+// Compare expanded Webref definitions with the attributes used by the analyzer.
+export function compareExtendedAttributes(specs) {
+  const names = new Set();
+  for (const { shortname, dfns } of specs) {
+    if (!Array.isArray(dfns)) {
+      throw new Error(`Missing dfns array for ${shortname ?? 'crawl entry'}`);
+    }
+    for (const dfn of dfns) {
+      if (dfn.type !== 'extended-attribute') continue;
+      if (!Array.isArray(dfn.linkingText)) {
+        throw new Error(`Invalid extended-attribute linkingText for ${shortname ?? 'crawl entry'}`);
+      }
+      for (const text of dfn.linkingText) {
+        const label = text.trim();
+        const name = /^\[([^\]]+)\]$/.exec(label)?.[1] ?? label;
+        if (/^[A-Za-z_][A-Za-z0-9_-]*$/.test(name)) names.add(name);
+      }
+    }
+  }
+  if (!names.size) {
+    throw new Error('No extended attributes found; supply a complete Webref snapshot.');
+  }
+
+  return {
+    onlyInWebref: [...names].filter(name => !knownExtAttrs.has(name)).sort(),
+    onlyInStrudy: [...knownExtAttrs].filter(name => !names.has(name)).sort()
+  };
 }
 
 export default studyWebIdl;
