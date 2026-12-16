@@ -45,6 +45,24 @@ const anomalyGroups = [
   },
 
   {
+    name: 'ids',
+    title: 'Problems with IDs',
+    description: 'The following problems were identified in the IDs extract',
+    types: [
+      {
+        name: 'idStartsWithHash',
+        title: 'IDs with a leading hash',
+        description: 'The following IDs or named anchors were found with a leading hash'
+      }
+    ],
+    study: specs => specs.flatMap(spec => (spec.ids ?? [])
+      // Reffy represents IDs and named anchors as URLs. Find the first
+      // fragment separator, then look for a literal or encoded hash.
+      .filter(url => /^[^#]*#(?:#|%23)/.test(url))
+      .map(url => ({ name: 'idStartsWithHash', message: url, spec })))
+  },
+
+  {
     name: 'backrefs',
     title: 'Problems with links to other specs',
     description: 'The following problems were identified when analyzing links to other specifications',
