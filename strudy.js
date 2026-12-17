@@ -441,14 +441,27 @@ Example:
   $ strudy check-webidl-extattrs path/to/webref
 
 Description:
-  Use a complete local Webref snapshot. For a checkout, Strudy reads
-  ed/index.json. It skips pending specifications and compares the remaining
-  extended-attribute definitions with Strudy's curated list.
+  Compares the list of standard Web IDL extended attributes known by Strudy, and
+  used to report IDL definitions found in specs that use non-standard extended
+  attributes, with the list of Web IDL extended attributes actually defined in
+  the crawl report.
 
-  The command prints two sorted JSON lists, onlyInWebref and onlyInStrudy.
-  Review both lists before making changes. A missing Webref definition alone
-  does not justify removing an attribute. The command does not crawl
-  specifications or change the curated list used at runtime.
+  The command prints two sorted JSON lists, "onlyInWebref" and "onlyInStrudy".
+  In theory, an entry in "onlyInWebref" signals an extended attribute that
+  should get added to "knownExtAttrs" in "src/lib/study-webidl.js", while an
+  entry in "onlyInStrudy" signals an extended attribute that should be removed
+  from "knownExtAttrs".
+
+  In practice, an entry in "onlyInWebref" may appear while the extended
+  attribute is still under incubation and not yet used anywhere. Also, an entry
+  in "onlyInStrudy" may signal an extended attribute that is defined in a spec
+  that does not follow the usual definitions contract (a typical example is
+  "WebGLHandlesContextLoss" defined in WebGL).
+
+  The command skips Web IDL extended attributes defined in specs whose standing
+  is "pending".
+
+  For better results, use a complete local crawl report.
 `)
   .action(async report => {
     try {
