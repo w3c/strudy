@@ -446,13 +446,13 @@ Description:
   attributes, with the list of Web IDL extended attributes actually defined in
   the crawl report.
 
-  The command prints two sorted JSON lists, "onlyInWebref" and "onlyInStrudy".
-  In theory, an entry in "onlyInWebref" signals an extended attribute that
+  The command prints two sorted JSON lists, "onlyInCrawl" and "onlyInStrudy".
+  In theory, an entry in "onlyInCrawl" signals an extended attribute that
   should get added to "knownExtAttrs" in "src/lib/study-webidl.js", while an
   entry in "onlyInStrudy" signals an extended attribute that should be removed
   from "knownExtAttrs".
 
-  In practice, an entry in "onlyInWebref" may appear while the extended
+  In practice, an entry in "onlyInCrawl" may appear while the extended
   attribute is still under incubation and not yet used anywhere. Also, an entry
   in "onlyInStrudy" may signal an extended attribute that is defined in a spec
   that does not follow the usual definitions contract (a typical example is
