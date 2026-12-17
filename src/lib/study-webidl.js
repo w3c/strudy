@@ -102,6 +102,7 @@ const knownExtAttrs = new Set([
   'CEReactions', // https://html.spec.whatwg.org/multipage/custom-elements.html#cereactions
   'DelayWhilePrerendering', // https://wicg.github.io/nav-speculation/prerendering.html#extendedattrdef-delaywhileprerendering
   'HTMLConstructor', // https://html.spec.whatwg.org/multipage/dom.html#htmlconstructor
+  'IsolatedContext', // https://wicg.github.io/isolated-web-apps/isolated-contexts.html#IsolatedContext
   'Reflect', // https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#xattr-reflect
   'ReflectSetter', // https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#xattr-reflectsetter
   'ReflectURL', // https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#xattr-reflecturl
