@@ -433,7 +433,7 @@ ${entry.content}
 
 program
   .command('check-webidl-extattrs')
-  .description('Compare Strudy\'s curated Web IDL extended attributes with Webref')
+  .description('Compare known Web IDL extended attributes with those defined in crawl report')
   .argument('<crawl>', 'Path to a local Webref checkout or crawl report folder')
   .showHelpAfterError('(run with --help for usage information)')
   .addHelpText('after', `
