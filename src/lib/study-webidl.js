@@ -772,7 +772,7 @@ export function compareExtendedAttributes(specs) {
   }
 
   return {
-    onlyInWebref: [...names].filter(name => !knownExtAttrs.has(name)).sort(),
+    onlyInCrawl: [...names].filter(name => !knownExtAttrs.has(name)).sort(),
     onlyInStrudy: [...knownExtAttrs].filter(name => !names.has(name)).sort()
   };
 }
