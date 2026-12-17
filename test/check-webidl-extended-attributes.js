@@ -22,7 +22,7 @@ test('documents the Webref comparison in command help', () => {
   const result = check('--help');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /strudy check-webidl-extattrs path\/to\/webref/);
-  assert.match(result.stdout, /onlyInWebref.*onlyInStrudy/);
+  assert.match(result.stdout, /onlyInCrawl.*onlyInStrudy/);
 });
 
 test('compares only indexed, non-pending extended attributes in the ED crawl', t => {
