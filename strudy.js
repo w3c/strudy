@@ -108,7 +108,8 @@ program
 program
   .command('inspect')
   .alias('study')
-  .argument('<crawl>', 'Path/URL to crawl report')
+  .description('Detect spec anomalies in crawl report')
+  .argument('<crawl>', 'Path to a local Webref checkout or crawl report folder')
   .option('--cc <names...>', 'people to Cc in issues that may need help')
   .option('-f, --format <format>', 'report markdown or json', 'markdown')
   .option('-i, --issues <folder>', 'report issues as markdown files in the given folder')
