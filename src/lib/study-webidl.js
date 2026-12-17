@@ -100,6 +100,7 @@ const knownExtAttrs = new Set([
 
   // Extended attributes defined by other specs:
   'CEReactions', // https://html.spec.whatwg.org/multipage/custom-elements.html#cereactions
+  'DelayWhilePrerendering', // https://wicg.github.io/nav-speculation/prerendering.html#extendedattrdef-delaywhileprerendering
   'HTMLConstructor', // https://html.spec.whatwg.org/multipage/dom.html#htmlconstructor
   'Reflect', // https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#xattr-reflect
   'ReflectSetter', // https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#xattr-reflectsetter
