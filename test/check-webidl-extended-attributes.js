@@ -51,7 +51,7 @@ test('compares only indexed, non-pending extended attributes in the ED crawl', t
   const result = check(directory);
   assert.equal(result.status, 0, result.stderr);
   const report = JSON.parse(result.stdout);
-  assert.deepEqual(report.onlyInWebref, ['ExampleAlpha', 'ExampleZulu']);
+  assert.deepEqual(report.onlyInCrawl, ['ExampleAlpha', 'ExampleZulu']);
   assert.deepEqual(report.onlyInStrudy, [...report.onlyInStrudy].sort());
   assert.ok(report.onlyInStrudy.includes('AllowShared'));
   assert.ok(!report.onlyInStrudy.includes('SameAgentCluster'));
