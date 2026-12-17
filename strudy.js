@@ -434,7 +434,7 @@ ${entry.content}
 program
   .command('check-webidl-extattrs')
   .description('Compare Strudy\'s curated Web IDL extended attributes with Webref')
-  .argument('<crawl>', 'Path to a local Webref checkout, crawl folder or index.json')
+  .argument('<crawl>', 'Path to a local Webref checkout or crawl report folder')
   .showHelpAfterError('(run with --help for usage information)')
   .addHelpText('after', `
 Example:
