@@ -92,6 +92,45 @@ describe('The CSS analyser', () => {
     });
   });
 
+  it('does not report an extension of a function as a redefinition', async () => {
+    const base = {
+      name: 'foo()',
+      value: 'foo(base)',
+      type: 'function',
+      href: specUrl + '#foo'
+    };
+    const extension = {
+      name: 'foo()',
+      value: 'foo(extension)',
+      type: 'function'
+    };
+    const crawlResults = [
+      {
+        url: specUrl,
+        shortname: 'spec1',
+        series: {
+          shortname: 'series1'
+        },
+        css: {
+          values: [base]
+        }
+      },
+      {
+        url: specUrl2,
+        shortname: 'spec2',
+        series: {
+          shortname: 'series2'
+        },
+        css: {
+          values: [extension]
+        }
+      }
+    ];
+
+    const report = await studyCSS(crawlResults);
+    assertNbAnomalies(report, 0);
+  });
+
   it('reports about scoped vs. unscoped', async () => {
     const crawlResults = [
       {
@@ -173,15 +212,41 @@ describe('The CSS analyser', () => {
     });
   });
 
+  it('reports extensions without base definitions for types too', async () => {
+    const css = {
+      values: [
+        {
+          name: '<foo>',
+          value: 'bar',
+          type: 'type'
+        }
+      ]
+    };
+    const crawlResults = [
+      {
+        url: specUrl,
+        shortname: 'spec1',
+        css
+      }
+    ];
+
+    const report = await studyCSS(crawlResults);
+    assertNbAnomalies(report, 1);
+    assertAnomaly(report, 0, {
+      name: 'cssMissingBaseDfn',
+      message: '`<foo>` is extended in spec1, but base definition was not found',
+      spec: { url: specUrl }
+    });
+  });
+
   it('reports missing links back to the spec', async () => {
     const crawlResults = [
       {
         url: specUrl,
         css: {
-          values: [
+          properties: [
             {
-              name: 'foo()',
-              type: 'function'
+              name: 'foo'
             }
           ]
         }
@@ -191,7 +256,7 @@ describe('The CSS analyser', () => {
     assertNbAnomalies(report, 1);
     assertAnomaly(report, 0, {
       name: 'cssMissingHref',
-      message: '`foo()`',
+      message: '`foo`',
       spec: { url: specUrl }
     });
   });
