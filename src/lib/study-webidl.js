@@ -227,12 +227,15 @@ function studyWebIdl (specs, { crawledResults = [], curatedResults = [] } = {}) 
   }
 
   function inheritsFrom (iface, ancestor) {
-    if (!iface.inheritance) return false;
-    if (iface.inheritance === ancestor) return true;
-    if (!dfns[iface.inheritance]) return false;
-    const parentInterface = dfns[iface.inheritance].find(({ idl }) => !idl.partial)?.idl;
-    if (!parentInterface) return false;
-    return inheritsFrom(parentInterface, ancestor);
+    const visited = new Set();
+    let current = iface;
+    while (current?.inheritance && !visited.has(current.name)) {
+      if (current.inheritance === ancestor) return true;
+      visited.add(current.name);
+      current = dfns[current.inheritance]
+        ?.find(({ idl }) => !idl.partial && idl.type === iface.type)?.idl;
+    }
+    return false;
   }
 
   function getBubblingPath(iface) {
@@ -240,6 +243,14 @@ function studyWebIdl (specs, { crawledResults = [], curatedResults = [] } = {}) 
       .map(dfn => dfn.find(d => d.idl.type === 'interface' && !d.idl.partial))
       .filter(dfn => !!dfn)
       .map(dfn => dfn.idl);
+    // Reffy assumes the inheritance chain reaches a root.
+    const visited = new Set();
+    let current = iface;
+    while (current) {
+      if (visited.has(current)) return null;
+      visited.add(current);
+      current = interfaces.find(idl => idl.name === current)?.inheritance;
+    }
     return getInterfaceTreeInfo(iface, interfaces)?.bubblingPath;
   }
 
@@ -602,6 +613,11 @@ function studyWebIdl (specs, { crawledResults = [], curatedResults = [] } = {}) 
     }
 
     for (const { spec, idl } of dfns[name]) {
+      if (idl === mainDef && ['interface', 'dictionary'].includes(idl.type) &&
+          inheritsFrom(idl, idl.name)) {
+        recordAnomaly(spec, 'inheritanceCycle',
+          `The ${idl.type} \`${idl.name}\` inherits from itself through its inheritance chain`);
+      }
       switch (idl.type) {
         case 'dictionary':
           checkInheritance(spec, mainDef);
