@@ -442,6 +442,41 @@ describe('The CSS analyser', () => {
       });
     });
 
+    it('checks subsidiary at-rules and names their parent', async () => {
+      const crawlResults = [{
+        url: specUrl,
+        css: {
+          atrules: [{
+            name: '@page',
+            href: specUrl + '#page',
+            descriptors: [],
+            atrules: [
+              { name: '@top-left', for: '@page', value: '<length>{1, 2}' },
+              { name: '@top-right', for: '@page', href: specUrl + '#right', value: 'bikeshed' },
+              { name: '@bottom-left', for: '@page', href: specUrl + '#bottom', value: '<length>{1,2}' }
+            ]
+          }]
+        }
+      }];
+      const report = await studyCSS(crawlResults);
+      assertNbAnomalies(report, 3);
+      assertAnomaly(report, 0, {
+        name: 'cssMissingHref',
+        message: '`@top-left` for `@page`',
+        spec: { url: specUrl }
+      });
+      assertAnomaly(report, 1, {
+        name: 'cssPlaceholderValue',
+        message: '`@top-right` for `@page`',
+        spec: { url: specUrl }
+      });
+      assertAnomaly(report, 2, {
+        name: 'cssMultiplierWhitespace',
+        message: '`@top-left` for `@page`',
+        spec: { url: specUrl }
+      });
+    });
+
     it('reports top-level values', async () => {
       const crawlResults = [{
         url: specUrl,
