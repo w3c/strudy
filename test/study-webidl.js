@@ -491,6 +491,60 @@ dictionary MyShelf : MyHome { required boolean full; };
     });
   });
 
+  it('reports interface and dictionary cycles across specs', () => {
+    const report = analyzeIdl(`
+[Exposed=*] interface First : Second {};
+[Exposed=*] interface Downstream : First {};
+dictionary Self : Self {};
+`, `
+[Exposed=*] interface Second : First {};
+partial interface First {};
+`);
+    assertNbAnomalies(report, 3);
+    assertAnomaly(report, 0, {
+      name: 'inheritanceCycle',
+      message: 'The interface `First` inherits from itself through its inheritance chain',
+      spec: { url: specUrl }
+    });
+    assertAnomaly(report, 1, {
+      name: 'inheritanceCycle',
+      message: 'The dictionary `Self` inherits from itself through its inheritance chain',
+      spec: { url: specUrl }
+    });
+    assertAnomaly(report, 2, {
+      name: 'inheritanceCycle',
+      message: 'The interface `Second` inherits from itself through its inheritance chain',
+      spec: { url: specUrl2 }
+    });
+  });
+
+  it('continues checking event handlers on a circular inheritance chain', () => {
+    const crawlResult = toCrawlResult(baseEventIdl + `
+[Exposed=*] interface Loop : Loop {
+  attribute EventHandler onupdate;
+};
+[Exposed=*] interface Other : EventTarget {
+  attribute EventHandler onupdate;
+};
+`);
+    crawlResult[0].events = [{
+      type: 'update',
+      interface: 'Event',
+      targets: ['Loop'],
+      bubbles: true
+    }];
+    const report = study(crawlResult);
+    assertNbAnomalies(report, 3);
+    assertAnomaly(report, 0, {
+      name: 'inheritanceCycle',
+      spec: { url: specUrl }
+    });
+    assertAnomaly(report, 2, {
+      name: 'noEvent',
+      message: 'The interface `Other` defines an event handler `onupdate` but no event named "update" targets it'
+    });
+  });
+
   it('reports unknown types', () => {
     const report = analyzeIdl(`
 [Global=Home,Exposed=*] interface MyHome {};
