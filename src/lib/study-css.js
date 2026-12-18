@@ -109,21 +109,30 @@ export default function studyCSS(specs, { crawlResults = null } = {}) {
   // Analyze the merged list of features
   for (const [name, dfns] of Object.entries(features)) {
     // Filter out definitions that extend a base definition
-    let actualDfns = dfns.filter(dfn => dfn.value);
+    // Note: for types and functions, the base definition is the entry that
+    // links to an actual definition in the spec through the `href` key, and
+    // there is no `newValues` mechanism. For other types of features, the
+    // base definition is the one that defines a `value`.
+    let actualDfns = dfns.filter(dfn => dfn.value &&
+      ((['type', 'function'].includes(dfn.type) && dfn.href) ||
+        !['type', 'function'].includes(dfn.type)));
     if (actualDfns.length === 0) {
       // No base definition found? Let's report if extensions are defined.
       // Otherwise, that just means we don't have a value for the base
       // definition. That's fine, we'll just assume the first dfn that is
       // not an extension is the base definition
       for (const dfn of dfns) {
-        if (dfn.newValues) {
+        if (dfn.newValues ||
+            (dfn.value && ['type', 'function'].includes(dfn.type))) {
           recordAnomaly(dfn.spec, {
             name: 'cssMissingBaseDfn',
             message: `${name} is extended in ${specName(dfn.spec)}, but base definition was not found`
           });
         }
       }
-      actualDfns = dfns.filter(dfn => !dfn.newValues);
+      actualDfns = dfns.filter(dfn =>
+        (['type', 'function'].includes(dfn.type) && dfn.href) ||
+        (!['type', 'function'].includes(dfn.type) && !dfn.newValues));
     }
     for (const dfn of actualDfns) {
       if (!dfn.href) {
