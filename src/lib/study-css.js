@@ -28,8 +28,7 @@ const hasMultiplierWhitespace = syntax =>
   syntax.match(reMultiplier)?.some(m => /\s/.test(m)) ?? false;
 
 /**
- * Yields the name and syntax strings of a feature, its descriptors and its
- * nested values.
+ * Yields the name and syntax strings of a feature and its nested definitions.
  */
 function* syntaxes(feature, name) {
   for (const prop of ['value', 'newValues']) {
@@ -37,11 +36,10 @@ function* syntaxes(feature, name) {
       yield { name, syntax: feature[prop] };
     }
   }
-  for (const descriptor of feature.descriptors ?? []) {
-    yield* syntaxes(descriptor, '`' + descriptor.name + '` for ' + name);
-  }
-  for (const value of feature.values ?? []) {
-    yield* syntaxes(value, '`' + value.name + '` for ' + name);
+  for (const property of ['descriptors', 'atrules', 'values']) {
+    for (const nested of feature[property] ?? []) {
+      yield* syntaxes(nested, '`' + nested.name + '` for ' + name);
+    }
   }
 }
 
@@ -81,25 +79,24 @@ export default function studyCSS(specs, { crawlResults = null } = {}) {
   // Note: names in different categories follow different naming conventions,
   // and don't collide in practice.
   const features = {};
+  function addFeature(name, spec, feature) {
+    (features[name] ??= []).push(Object.assign({ spec }, feature));
+  }
   for (const spec of allSpecs) {
     for (const category of categories) {
       for (const feature of spec.css[category] ?? []) {
-        let featureName = '`' + feature.name + '`';
-        if (!features[featureName]) {
-          features[featureName] = [];
+        const featureName = '`' + feature.name + '`';
+        addFeature(featureName, spec, feature);
+
+        for (const atrule of feature.atrules ?? []) {
+          addFeature('`' + atrule.name + '` for ' + featureName, spec, atrule);
         }
-        features[featureName].push(Object.assign({ spec }, feature));
 
         // Also add scoped functions and types definitions
         for (const value of feature.values ?? []) {
           if (value.type === 'function' || value.type === 'type') {
-            featureName = '`' + value.name + '` for `' + feature.name + '`';
-            if (!features[featureName]) {
-              features[featureName] = [];
-            }
-            features[featureName].push(Object.assign(
-              { spec, for: feature.name },
-              value));
+            addFeature('`' + value.name + '` for ' + featureName, spec,
+              Object.assign({ for: feature.name }, value));
           }
         }
       }
@@ -174,9 +171,9 @@ export default function studyCSS(specs, { crawlResults = null } = {}) {
       });
     }
 
-    // Check scoped definitions don't also have an unscoped definition.
+    // Check scoped functions and types against their unscoped definitions.
     const reScoped = /^(.*) for .*/;
-    if (name.match(reScoped)) {
+    if (name.match(reScoped) && dfns.some(dfn => ['type', 'function'].includes(dfn.type))) {
       const unscopedName = name.replace(reScoped, '$1');
       const unscoped = features[unscopedName];
       if (unscoped) {
