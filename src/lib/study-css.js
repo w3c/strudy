@@ -4,6 +4,7 @@
  * - constructs defined as "type" whereas they seem to be a "function", such as
  * `<foo()>`
  * - constructs re-defined in specs that do not belong to the same series
+ * - extensions that add values already present in the base syntax
  * - constructs that exist both as scoped (for another property) and unscoped,
  * when the underlying syntax is different.
  * - syntaxes with white space in or before a `{A}`, `{A,B}`, `#{A}` or
@@ -26,6 +27,48 @@ const categories = [
 const reMultiplier = /\s?#?\{\s*\d+\s*(?:,\s*\d*)?\s*\}/g;
 const hasMultiplierWhitespace = syntax =>
   syntax.match(reMultiplier)?.some(m => /\s/.test(m)) ?? false;
+
+/**
+ * Split a CSS syntax on top-level `|` combinators. Keep `||`, quoted
+ * literals, groups and function arguments within their alternatives.
+ */
+function topLevelAlternatives(syntax) {
+  const alternatives = new Set();
+  let start = 0;
+  let depth = 0;
+  let quote = null;
+  for (let i = 0; i < syntax.length; i++) {
+    const c = syntax[i];
+    if (c === '\\') {
+      i++;
+    }
+    else if (quote) {
+      if (c === quote) {
+        quote = null;
+      }
+    }
+    else if (c === "'" || c === '"') {
+      quote = c;
+    }
+    else if (c === '[' || c === '(') {
+      depth++;
+    }
+    else if (c === ']' || c === ')') {
+      depth--;
+    }
+    else if (c === '|' && depth === 0) {
+      if (syntax[i + 1] === '|') {
+        i++;
+        continue;
+      }
+      alternatives.add(syntax.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  alternatives.add(syntax.slice(start).trim());
+  alternatives.delete('');
+  return alternatives;
+}
 
 /**
  * Yields the name and syntax strings of a feature and its nested definitions.
@@ -148,6 +191,26 @@ export default function studyCSS(specs, { crawlResults = null } = {}) {
           name: 'cssPlaceholderValue',
           message: name
         });
+      }
+    }
+
+    // A value may already be defined in several levels of the same series.
+    const extensions = dfns.filter(dfn => dfn.newValues);
+    if (extensions.length) {
+      const bases = actualDfns.filter(dfn => dfn.value).map(dfn => ({
+        name: specName(dfn.spec),
+        values: topLevelAlternatives(dfn.value)
+      }));
+      for (const extension of extensions) {
+        for (const value of topLevelAlternatives(extension.newValues)) {
+          const sources = bases.filter(base => base.values.has(value)).map(base => base.name);
+          if (sources.length) {
+            recordAnomaly(extension.spec, {
+              name: 'cssDuplicateValue',
+              message: `${name} is extended with \`${value}\`, already defined in ${sources.join(', ')}`
+            });
+          }
+        }
       }
     }
 

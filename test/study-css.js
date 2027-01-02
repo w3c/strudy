@@ -185,6 +185,65 @@ describe('The CSS analyser', () => {
     });
   });
 
+  describe('Duplicate values in CSS extensions', () => {
+    function property(shortname, name, syntax) {
+      return {
+        shortname,
+        css: { properties: [{ name, ...syntax }] }
+      };
+    }
+
+    it('reports the duplicate on the extending spec using the full crawl', () => {
+      const base = property('css-ui', 'appearance', {
+        href: specUrl + '#appearance',
+        value: 'none | auto | base | base-select | <compat-auto> | <compat-special>'
+      });
+      const extension = property('css-forms', 'appearance', { newValues: 'base' });
+      const crawlResults = [extension, base];
+      const report = studyCSS([extension], { crawlResults });
+      assertNbAnomalies(report, 1);
+      assertAnomaly(report, 0, {
+        name: 'cssDuplicateValue',
+        message: '`appearance` is extended with `base`, already defined in css-ui',
+        spec: { shortname: 'css-forms' }
+      });
+      assertNbAnomalies(studyCSS([base], { crawlResults }), 0);
+    });
+
+    it('reports each repeated alternative once across base definitions', () => {
+      const report = studyCSS([
+        property('css-text', 'text-align', {
+          href: specUrl + '#text-align', value: 'start | end | left'
+        }),
+        property('css-text-4', 'text-align', {
+          href: specUrl2 + '#text-align', value: 'start | end | left | <string>'
+        }),
+        property('css-logical', 'text-align', { newValues: 'start|center | end | start' })
+      ]);
+      assertNbAnomalies(report, 2);
+      for (const [i, value] of ['start', 'end'].entries()) {
+        assertAnomaly(report, i, {
+          name: 'cssDuplicateValue',
+          message: `\`text-align\` is extended with \`${value}\`, already defined in css-text, css-text-4`,
+          spec: { shortname: 'css-logical' }
+        });
+      }
+    });
+
+    it('only compares complete top-level alternatives', () => {
+      const report = studyCSS([
+        property('spec1', 'prop', {
+          href: specUrl + '#prop',
+          value: "base-select | a || b | [ c | d | e ]+ | f(x | y | z) | 'p | q | r' | s"
+        }),
+        property('spec2', 'prop', {
+          newValues: 'base | a | b | d | y | q | [ t | s | u ]'
+        })
+      ]);
+      assertNbAnomalies(report, 0);
+    });
+  });
+
   it('reports extensions without base definitions', async () => {
     const css = {
       properties: [
