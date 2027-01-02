@@ -249,6 +249,11 @@ const anomalyGroups = [
         description: 'The following extended definitions were found while no base definition seems to exist'
       },
       {
+        name: 'cssDuplicateValue',
+        title: 'Duplicate CSS values',
+        description: 'The following CSS extensions add values already present in the base definition'
+      },
+      {
         name: 'cssMissingHref',
         title: 'Missing link back to spec',
         description: 'The following base definitions were found without a link back to the spec'
